@@ -21,6 +21,13 @@ debugpy
 firecrawl-py
 parallel-web>=0.4.2
 
+# Runtime and WebUI
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+nats-py>=2.0.0
+aiohttp>=3.9.0
+beautifulsoup4>=4.12.0
+
 # Image generation
 fal-client
 

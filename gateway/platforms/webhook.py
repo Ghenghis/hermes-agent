@@ -27,6 +27,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import re
 import subprocess
 import time
@@ -203,7 +204,6 @@ class WebhookAdapter(BasePlatformAdapter):
             "wecom_callback",
             "weixin",
             "bluebubbles",
-            "qqbot",
         ):
             return await self._deliver_cross_platform(
                 deliver_type, content, delivery

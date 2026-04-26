@@ -62,3 +62,12 @@ mini-swe-agent/
 .direnv/
 result
 website/static/api/skills-index.json
+
+# Private exclude folder (contains secrets - never commit)
+.Private-Exclude/
+
+# SSH/VPS credentials (never commit)
+.env.ssh
+*.env.ssh
+scripts/*-vps.py
+scripts/fix-anthropic-key.py
