@@ -9,8 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectOption } from "@/components/ui/select";
-import { useI18n } from "@/i18n";
+import { Select } from "@/components/ui/select";
 
 function formatTime(iso?: string | null): string {
   if (!iso) return "—";
@@ -30,7 +29,6 @@ export default function CronPage() {
   const [jobs, setJobs] = useState<CronJob[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast, showToast } = useToast();
-  const { t } = useI18n();
 
   // New job form state
   const [prompt, setPrompt] = useState("");
@@ -43,7 +41,7 @@ export default function CronPage() {
     api
       .getCronJobs()
       .then(setJobs)
-      .catch(() => showToast(t.common.loading, "error"))
+      .catch(() => showToast("Failed to load cron jobs", "error"))
       .finally(() => setLoading(false));
   };
 
@@ -53,7 +51,7 @@ export default function CronPage() {
 
   const handleCreate = async () => {
     if (!prompt.trim() || !schedule.trim()) {
-      showToast(`${t.cron.prompt} & ${t.cron.schedule} required`, "error");
+      showToast("Prompt and schedule are required", "error");
       return;
     }
     setCreating(true);
@@ -64,14 +62,14 @@ export default function CronPage() {
         name: name.trim() || undefined,
         deliver,
       });
-      showToast(t.common.create + " ✓", "success");
+      showToast("Cron job created", "success");
       setPrompt("");
       setSchedule("");
       setName("");
       setDeliver("local");
       loadJobs();
     } catch (e) {
-      showToast(`${t.config.failedToSave}: ${e}`, "error");
+      showToast(`Failed to create job: ${e}`, "error");
     } finally {
       setCreating(false);
     }
@@ -82,34 +80,34 @@ export default function CronPage() {
       const isPaused = job.state === "paused";
       if (isPaused) {
         await api.resumeCronJob(job.id);
-        showToast(`${t.cron.resume}: "${job.name || job.prompt.slice(0, 30)}"`, "success");
+        showToast(`Resumed "${job.name || job.prompt.slice(0, 30)}"`, "success");
       } else {
         await api.pauseCronJob(job.id);
-        showToast(`${t.cron.pause}: "${job.name || job.prompt.slice(0, 30)}"`, "success");
+        showToast(`Paused "${job.name || job.prompt.slice(0, 30)}"`, "success");
       }
       loadJobs();
     } catch (e) {
-      showToast(`${t.status.error}: ${e}`, "error");
+      showToast(`Action failed: ${e}`, "error");
     }
   };
 
   const handleTrigger = async (job: CronJob) => {
     try {
       await api.triggerCronJob(job.id);
-      showToast(`${t.cron.triggerNow}: "${job.name || job.prompt.slice(0, 30)}"`, "success");
+      showToast(`Triggered "${job.name || job.prompt.slice(0, 30)}"`, "success");
       loadJobs();
     } catch (e) {
-      showToast(`${t.status.error}: ${e}`, "error");
+      showToast(`Trigger failed: ${e}`, "error");
     }
   };
 
   const handleDelete = async (job: CronJob) => {
     try {
       await api.deleteCronJob(job.id);
-      showToast(`${t.common.delete}: "${job.name || job.prompt.slice(0, 30)}"`, "success");
+      showToast(`Deleted "${job.name || job.prompt.slice(0, 30)}"`, "success");
       loadJobs();
     } catch (e) {
-      showToast(`${t.status.error}: ${e}`, "error");
+      showToast(`Delete failed: ${e}`, "error");
     }
   };
 
@@ -130,27 +128,27 @@ export default function CronPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Plus className="h-4 w-4" />
-            {t.cron.newJob}
+            New Cron Job
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="cron-name">{t.cron.nameOptional}</Label>
+              <Label htmlFor="cron-name">Name (optional)</Label>
               <Input
                 id="cron-name"
-                placeholder={t.cron.namePlaceholder}
+                placeholder="e.g. Daily summary"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="cron-prompt">{t.cron.prompt}</Label>
+              <Label htmlFor="cron-prompt">Prompt</Label>
               <textarea
                 id="cron-prompt"
-                className="flex min-h-[80px] w-full border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                placeholder={t.cron.promptPlaceholder}
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                placeholder="What should the agent do on each run?"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
               />
@@ -158,34 +156,34 @@ export default function CronPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="cron-schedule">{t.cron.schedule}</Label>
+                <Label htmlFor="cron-schedule">Schedule (cron expression)</Label>
                 <Input
                   id="cron-schedule"
-                  placeholder={t.cron.schedulePlaceholder}
+                  placeholder="0 9 * * *"
                   value={schedule}
                   onChange={(e) => setSchedule(e.target.value)}
                 />
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="cron-deliver">{t.cron.deliverTo}</Label>
+                <Label htmlFor="cron-deliver">Deliver to</Label>
                 <Select
                   id="cron-deliver"
                   value={deliver}
-                  onValueChange={(v) => setDeliver(v)}
+                  onChange={(e) => setDeliver(e.target.value)}
                 >
-                  <SelectOption value="local">{t.cron.delivery.local}</SelectOption>
-                  <SelectOption value="telegram">{t.cron.delivery.telegram}</SelectOption>
-                  <SelectOption value="discord">{t.cron.delivery.discord}</SelectOption>
-                  <SelectOption value="slack">{t.cron.delivery.slack}</SelectOption>
-                  <SelectOption value="email">{t.cron.delivery.email}</SelectOption>
+                  <option value="local">Local</option>
+                  <option value="telegram">Telegram</option>
+                  <option value="discord">Discord</option>
+                  <option value="slack">Slack</option>
+                  <option value="email">Email</option>
                 </Select>
               </div>
 
               <div className="flex items-end">
                 <Button onClick={handleCreate} disabled={creating} className="w-full">
                   <Plus className="h-3 w-3" />
-                  {creating ? t.common.creating : t.common.create}
+                  {creating ? "Creating..." : "Create"}
                 </Button>
               </div>
             </div>
@@ -197,13 +195,13 @@ export default function CronPage() {
       <div className="flex flex-col gap-3">
         <h2 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <Clock className="h-4 w-4" />
-          {t.cron.scheduledJobs} ({jobs.length})
+          Scheduled Jobs ({jobs.length})
         </h2>
 
         {jobs.length === 0 && (
           <Card>
             <CardContent className="py-8 text-center text-sm text-muted-foreground">
-              {t.cron.noJobs}
+              No cron jobs configured. Create one above.
             </CardContent>
           </Card>
         )}
@@ -231,8 +229,8 @@ export default function CronPage() {
                 )}
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="font-mono">{job.schedule_display}</span>
-                  <span>{t.cron.last}: {formatTime(job.last_run_at)}</span>
-                  <span>{t.cron.next}: {formatTime(job.next_run_at)}</span>
+                  <span>Last: {formatTime(job.last_run_at)}</span>
+                  <span>Next: {formatTime(job.next_run_at)}</span>
                 </div>
                 {job.last_error && (
                   <p className="text-xs text-destructive mt-1">{job.last_error}</p>
@@ -244,8 +242,8 @@ export default function CronPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  title={job.state === "paused" ? t.cron.resume : t.cron.pause}
-                  aria-label={job.state === "paused" ? t.cron.resume : t.cron.pause}
+                  title={job.state === "paused" ? "Resume" : "Pause"}
+                  aria-label={job.state === "paused" ? "Resume job" : "Pause job"}
                   onClick={() => handlePauseResume(job)}
                 >
                   {job.state === "paused" ? (
@@ -258,8 +256,8 @@ export default function CronPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  title={t.cron.triggerNow}
-                  aria-label={t.cron.triggerNow}
+                  title="Trigger now"
+                  aria-label="Trigger job now"
                   onClick={() => handleTrigger(job)}
                 >
                   <Zap className="h-4 w-4" />
@@ -268,8 +266,8 @@ export default function CronPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  title={t.common.delete}
-                  aria-label={t.common.delete}
+                  title="Delete"
+                  aria-label="Delete job"
                   onClick={() => handleDelete(job)}
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />

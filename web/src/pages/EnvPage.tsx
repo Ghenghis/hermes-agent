@@ -24,7 +24,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useI18n } from "@/i18n";
 
 /* ------------------------------------------------------------------ */
 /*  Provider grouping                                                  */
@@ -73,11 +72,11 @@ interface ProviderGroup {
   hasAnySet: boolean;
 }
 
-const CATEGORY_META_ICONS: Record<string, typeof KeyRound> = {
-  provider: Zap,
-  tool: KeyRound,
-  messaging: MessageSquare,
-  setting: Settings,
+const CATEGORY_META: Record<string, { label: string; icon: typeof KeyRound }> = {
+  provider: { label: "LLM Providers", icon: Zap },
+  tool: { label: "Tool API Keys", icon: KeyRound },
+  messaging: { label: "Messaging Platforms", icon: MessageSquare },
+  setting: { label: "Agent Settings", icon: Settings },
 };
 
 /* ------------------------------------------------------------------ */
@@ -109,7 +108,6 @@ function EnvVarRow({
   onCancelEdit: (key: string) => void;
   compact?: boolean;
 }) {
-  const { t } = useI18n();
   const isEditing = edits[varKey] !== undefined;
   const isRevealed = !!revealed[varKey];
   const displayValue = isRevealed ? revealed[varKey] : (info.redacted_value ?? "---");
@@ -126,13 +124,13 @@ function EnvVarRow({
           {info.url && (
             <a href={info.url} target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-1 text-[0.65rem] text-primary hover:underline">
-              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+              Get key <ExternalLink className="h-2.5 w-2.5" />
             </a>
           )}
           <Button size="sm" variant="outline" className="h-6 text-[0.6rem] px-2"
             onClick={() => setEdits((prev) => ({ ...prev, [varKey]: "" }))}>
             <Pencil className="h-2.5 w-2.5" />
-            {t.common.set}
+            Set
           </Button>
         </div>
       </div>
@@ -151,13 +149,13 @@ function EnvVarRow({
           {info.url && (
             <a href={info.url} target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-1 text-[0.65rem] text-primary hover:underline">
-              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+              Get key <ExternalLink className="h-2.5 w-2.5" />
             </a>
           )}
           <Button size="sm" variant="outline" className="h-7 text-[0.6rem]"
             onClick={() => setEdits((prev) => ({ ...prev, [varKey]: "" }))}>
             <Pencil className="h-3 w-3" />
-            {t.common.set}
+            Set
           </Button>
         </div>
       </div>
@@ -171,13 +169,13 @@ function EnvVarRow({
         <div className="flex items-center gap-2">
           <Label className="font-mono-ui text-[0.7rem]">{varKey}</Label>
           <Badge variant={info.is_set ? "success" : "outline"}>
-            {info.is_set ? t.common.set : t.env.notSet}
+            {info.is_set ? "Set" : "Not set"}
           </Badge>
         </div>
         {info.url && (
           <a href={info.url} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-1 text-[0.65rem] text-primary hover:underline">
-            {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+            Get key <ExternalLink className="h-2.5 w-2.5" />
           </a>
         )}
       </div>
@@ -202,7 +200,7 @@ function EnvVarRow({
 
           {info.is_set && (
             <Button size="sm" variant="ghost" onClick={() => onReveal(varKey)}
-              title={isRevealed ? t.env.hideValue : t.env.showValue}
+              title={isRevealed ? "Hide value" : "Show real value"}
               aria-label={isRevealed ? `Hide ${varKey}` : `Reveal ${varKey}`}>
               {isRevealed
                 ? <EyeOff className="h-4 w-4" />
@@ -213,7 +211,7 @@ function EnvVarRow({
           <Button size="sm" variant="outline"
             onClick={() => setEdits((prev) => ({ ...prev, [varKey]: "" }))}>
             <Pencil className="h-3 w-3" />
-            {info.is_set ? t.common.replace : t.common.set}
+            {info.is_set ? "Replace" : "Set"}
           </Button>
 
           {info.is_set && (
@@ -221,7 +219,7 @@ function EnvVarRow({
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={() => onClear(varKey)} disabled={saving === varKey}>
               <Trash2 className="h-3 w-3" />
-              {saving === varKey ? "..." : t.common.clear}
+              {saving === varKey ? "..." : "Clear"}
             </Button>
           )}
         </div>
@@ -231,15 +229,15 @@ function EnvVarRow({
         <div className="flex items-center gap-2">
           <Input autoFocus type="text" value={edits[varKey]}
             onChange={(e) => setEdits((prev) => ({ ...prev, [varKey]: e.target.value }))}
-            placeholder={info.is_set ? t.env.replaceCurrentValue.replace("{preview}", info.redacted_value ?? "---") : t.env.enterValue}
+            placeholder={info.is_set ? `Replace current value (${info.redacted_value ?? "---"})` : "Enter value..."}
             className="flex-1 font-mono-ui text-xs" />
           <Button size="sm" onClick={() => onSave(varKey)}
             disabled={saving === varKey || !edits[varKey]}>
             <Save className="h-3 w-3" />
-            {saving === varKey ? "..." : t.common.save}
+            {saving === varKey ? "..." : "Save"}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => onCancelEdit(varKey)}>
-            <X className="h-3 w-3" /> {t.common.cancel}
+            <X className="h-3 w-3" /> Cancel
           </Button>
         </div>
       )}
@@ -273,7 +271,6 @@ function ProviderGroupCard({
   onCancelEdit: (key: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const { t } = useI18n();
 
   // Separate API keys from base URLs and other settings
   const apiKeys = group.entries.filter(([k]) => k.endsWith("_API_KEY") || k.endsWith("_TOKEN"));
@@ -295,10 +292,10 @@ function ProviderGroupCard({
       >
         <div className="flex items-center gap-3 min-w-0">
           {expanded ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
-          <span className="font-semibold text-sm tracking-wide">{group.name === "Other" ? t.common.other : group.name}</span>
+          <span className="font-semibold text-sm tracking-wide">{group.name}</span>
           {hasAnyConfigured && (
             <Badge variant="success" className="text-[0.6rem]">
-              {configuredCount} {t.common.set.toLowerCase()}
+              {configuredCount} set
             </Badge>
           )}
         </div>
@@ -307,11 +304,11 @@ function ProviderGroupCard({
             <a href={keyUrl} target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-1 text-[0.65rem] text-primary hover:underline"
               onClick={(e) => e.stopPropagation()}>
-              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+              Get key <ExternalLink className="h-2.5 w-2.5" />
             </a>
           )}
           <span className="text-[0.65rem] text-muted-foreground/60">
-            {t.env.keysCount.replace("{count}", String(group.entries.length)).replace("{s}", group.entries.length !== 1 ? "s" : "")}
+            {group.entries.length} key{group.entries.length !== 1 ? "s" : ""}
           </span>
         </div>
       </button>
@@ -360,7 +357,6 @@ export default function EnvPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(true); // Show all providers by default
   const { toast, showToast } = useToast();
-  const { t } = useI18n();
 
   useEffect(() => {
     api.getEnvVars().then(setVars).catch(() => {});
@@ -382,9 +378,9 @@ export default function EnvPage() {
       );
       setEdits((prev) => { const n = { ...prev }; delete n[key]; return n; });
       setRevealed((prev) => { const n = { ...prev }; delete n[key]; return n; });
-      showToast(`${key} ${t.common.save.toLowerCase()}d`, "success");
+      showToast(`${key} saved`, "success");
     } catch (e) {
-      showToast(`${t.config.failedToSave} ${key}: ${e}`, "error");
+      showToast(`Failed to save ${key}: ${e}`, "error");
     } finally {
       setSaving(null);
     }
@@ -401,9 +397,9 @@ export default function EnvPage() {
       );
       setEdits((prev) => { const n = { ...prev }; delete n[key]; return n; });
       setRevealed((prev) => { const n = { ...prev }; delete n[key]; return n; });
-      showToast(`${key} ${t.common.removed}`, "success");
+      showToast(`${key} removed`, "success");
     } catch (e) {
-      showToast(`${t.common.failedToRemove} ${key}: ${e}`, "error");
+      showToast(`Failed to remove ${key}: ${e}`, "error");
     } finally {
       setSaving(null);
     }
@@ -418,7 +414,7 @@ export default function EnvPage() {
       const resp = await api.revealEnvVar(key);
       setRevealed((prev) => ({ ...prev, [key]: resp.value }));
     } catch {
-      showToast(`${t.common.failedToReveal} ${key}`, "error");
+      showToast(`Failed to reveal ${key}`, "error");
     }
   };
 
@@ -451,12 +447,7 @@ export default function EnvPage() {
       }))
       .sort((a, b) => a.priority - b.priority);
 
-    // Non-provider categories — use translated labels
-    const CATEGORY_META_LABELS: Record<string, string> = {
-      tool: t.app.nav.keys,
-      messaging: t.common.messaging,
-      setting: t.app.nav.config,
-    };
+    // Non-provider categories
     const otherCategories = ["tool", "messaging", "setting"];
     const nonProvider = otherCategories.map((cat) => {
       const entries = Object.entries(vars).filter(
@@ -465,8 +456,7 @@ export default function EnvPage() {
       const setEntries = entries.filter(([, info]) => info.is_set);
       const unsetEntries = entries.filter(([, info]) => !info.is_set);
       return {
-        label: CATEGORY_META_LABELS[cat] ?? cat,
-        icon: CATEGORY_META_ICONS[cat] ?? KeyRound,
+        ...CATEGORY_META[cat],
         category: cat,
         setEntries,
         unsetEntries,
@@ -475,7 +465,7 @@ export default function EnvPage() {
     });
 
     return { providerGroups: groups, nonProviderGrouped: nonProvider };
-  }, [vars, showAdvanced, t]);
+  }, [vars, showAdvanced]);
 
   if (!vars) {
     return (
@@ -495,18 +485,18 @@ export default function EnvPage() {
       <div className="flex items-center justify-between">
         <div className="flex flex-col gap-1">
           <p className="text-sm text-muted-foreground">
-            {t.env.description} <code>~/.hermes/.env</code>
+            Manage API keys and secrets stored in <code>~/.hermes/.env</code>
           </p>
           <p className="text-[0.7rem] text-muted-foreground/70">
-            {t.env.changesNote}
+            Changes are saved to disk immediately. Active sessions pick up new keys automatically.
           </p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setShowAdvanced(!showAdvanced)}>
-          {showAdvanced ? t.env.hideAdvanced : t.env.showAdvanced}
+          {showAdvanced ? "Hide Advanced" : "Show Advanced"}
         </Button>
       </div>
 
-      {/* ═══════════════ OAuth Logins ══ */}
+      {/* ═══════════════ OAuth Logins (sits above API keys — distinct auth mode) ══ */}
       <OAuthProvidersCard
         onError={(msg) => showToast(msg, "error")}
         onSuccess={(msg) => showToast(msg, "success")}
@@ -517,10 +507,10 @@ export default function EnvPage() {
         <CardHeader className="sticky top-14 z-10 bg-card border-b border-border">
           <div className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-muted-foreground" />
-            <CardTitle className="text-base">{t.env.llmProviders}</CardTitle>
+            <CardTitle className="text-base">LLM Providers</CardTitle>
           </div>
           <CardDescription>
-            {t.env.providersConfigured.replace("{configured}", String(configuredProviders)).replace("{total}", String(totalProviders))}
+            {configuredProviders} of {totalProviders} providers configured
           </CardDescription>
         </CardHeader>
 
@@ -548,7 +538,7 @@ export default function EnvPage() {
                 <CardTitle className="text-base">{label}</CardTitle>
               </div>
               <CardDescription>
-                {setEntries.length} {t.common.of} {totalEntries} {t.common.configured}
+                {setEntries.length} of {totalEntries} configured
               </CardDescription>
             </CardHeader>
 
@@ -605,7 +595,6 @@ function CollapsibleUnset({
   onCancelEdit: (key: string) => void;
 }) {
   const [collapsed, setCollapsed] = useState(true);
-  const { t } = useI18n();
 
   return (
     <>
@@ -617,7 +606,7 @@ function CollapsibleUnset({
         {collapsed
           ? <ChevronRight className="h-3 w-3" />
           : <ChevronDown className="h-3 w-3" />}
-        <span>{t.env.notConfigured.replace("{count}", String(unsetEntries.length))}</span>
+        <span>{unsetEntries.length} not configured</span>
       </button>
 
       {!collapsed && unsetEntries.map(([key, info]) => (
